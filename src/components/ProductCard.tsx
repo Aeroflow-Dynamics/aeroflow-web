@@ -1,0 +1,3 @@
+import { ArrowUpRight } from "lucide-react";
+import type { Product } from "../data/catalog";
+export function ProductCard({product,onOpen}:{product:Product;onOpen:(p:Product)=>void}){return <article className="product-card"><button className="product-image" onClick={()=>onOpen(product)} aria-label={`View ${product.name}`}><img src={product.image} alt={product.imageAlt} loading="lazy"/><span>CONCEPT PRODUCT</span></button><div className="product-info"><div><p className="eyebrow">{product.uses.join(" / ")}</p><h3>{product.name}</h3><p>{product.subtitle}</p></div><button className="circle-link" onClick={()=>onOpen(product)} aria-label={`View ${product.name}`}><ArrowUpRight/></button></div><small>{product.price}</small></article>}

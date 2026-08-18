@@ -1,0 +1,33 @@
+import { useEffect, useMemo, useState } from "react";
+import { Header } from "./components/Header";
+import { Footer } from "./components/Footer";
+import { Modal } from "./components/Modal";
+import { HomePage } from "./pages/HomePage";
+import { ProductPage } from "./pages/ProductPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { products, type Product } from "./data/catalog";
+import { journal } from "./data/content";
+import { loadBag, saveBag, type BagItem } from "./lib/commerce";
+import { navigate } from "./lib/router";
+import { Minus, Plus, Search, Trash2 } from "lucide-react";
+
+type Overlay={type:"search"|"account"|"bag"|"join"|"product"|"story"|"info"; data?:Product|string}|null;
+export default function App(){
+ const [path,setPath]=useState(location.pathname); const [overlay,setOverlay]=useState<Overlay>(null); const [bag,setBag]=useState<BagItem[]>(loadBag); const [query,setQuery]=useState(""); const [joined,setJoined]=useState(false);
+ useEffect(()=>{const fn=()=>{setPath(location.pathname);setOverlay(null);window.scrollTo(0,0);setTimeout(()=>{if(location.hash)document.querySelector(location.hash)?.scrollIntoView()},50)};addEventListener("popstate",fn);return()=>removeEventListener("popstate",fn)},[]);
+ useEffect(()=>saveBag(bag),[bag]);
+ const add=(item:BagItem)=>{setBag(b=>{const i=b.findIndex(x=>x.product.id===item.product.id&&x.size===item.size);return i<0?[...b,item]:b.map((x,n)=>n===i?{...x,quantity:x.quantity+1}:x)});setOverlay({type:"bag"})};
+ const count=bag.reduce((n,x)=>n+x.quantity,0);
+ const searchResults=useMemo(()=>query.trim()?products.filter(p=>(p.name+p.subtitle+p.uses.join(" ")).toLowerCase().includes(query.toLowerCase())):[],[query]);
+ let page:React.ReactNode;if(path==="/")page=<HomePage openProduct={p=>setOverlay({type:"product",data:p})} openJoin={()=>setOverlay({type:"join"})} openStory={s=>setOverlay({type:"story",data:s})}/>;else if(path==="/product/flow-tee-01")page=<ProductPage add={add}/>;else page=<NotFoundPage/>;
+ return <><a className="skip" href="#main">Skip to content</a><Header bagCount={count} onBag={()=>setOverlay({type:"bag"})} onSearch={()=>setOverlay({type:"search"})} onAccount={()=>setOverlay({type:"account"})}/>{page}<Footer onInfo={s=>setOverlay({type:"info",data:s})}/>
+ {overlay?.type==="search"&&<Modal title="Search Aeroflow" onClose={()=>setOverlay(null)} wide><div className="search-box"><Search/><input autoFocus value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search pieces, movement, stories…" aria-label="Search"/></div>{!query?<p className="modal-copy">Try “Flow”, “Travel”, “Court” or “Everyday”.</p>:searchResults.length?<div className="search-results">{searchResults.map(p=><button key={p.id} onClick={()=>p.id==="flow-tee-01"?navigate("/product/flow-tee-01"):setOverlay({type:"product",data:p})}><img src={p.image} alt=""/><span><b>{p.name}</b>{p.subtitle}</span></button>)}</div>:<p className="modal-copy">No concept pieces match “{query}”.</p>}
+ {query&&journal.filter(x=>x.title.toLowerCase().includes(query.toLowerCase())).map(x=><button className="story-result" key={x.title} onClick={()=>setOverlay({type:"story",data:x.title})}>Concept story — {x.title}</button>)}</Modal>}
+ {overlay?.type==="account"&&<Modal title="Accounts coming soon" onClose={()=>setOverlay(null)}><p className="modal-copy">Aeroflow accounts are not active in this brand concept. There is no sign-in or personal data collection.</p></Modal>}
+ {overlay?.type==="product"&&<Modal title={(overlay.data as Product).name} onClose={()=>setOverlay(null)}><img className="preview-image" src={(overlay.data as Product).image} alt={(overlay.data as Product).imageAlt}/><p className="eyebrow azure">CONCEPT PRODUCT</p><h3>{(overlay.data as Product).subtitle}</h3><p className="modal-copy">{(overlay.data as Product).uses.join(" / ")}. Full details, specifications and pricing are coming later.</p></Modal>}
+ {overlay?.type==="story"&&<Modal title={overlay.data as string} onClose={()=>setOverlay(null)}><p className="eyebrow azure">CONCEPT STORY / PREVIEW</p><p className="modal-copy">An editorial idea for Between Movements. The complete article has not been published; this preview is intentionally replaceable.</p></Modal>}
+ {overlay?.type==="info"&&<Modal title={overlay.data as string} onClose={()=>setOverlay(null)}><p className="modal-copy">Confirmed {String(overlay.data).toLowerCase()} information will appear here when the Aeroflow store launches. No policy or service promise is implied by this concept.</p></Modal>}
+ {overlay?.type==="join"&&<Modal title="Join the movement" onClose={()=>setOverlay(null)}>{joined?<div className="success"><b>Interest noted for this session.</b><p>This concept form does not store or send your details. Thank you for exploring Aeroflow.</p><button className="btn dark" onClick={()=>{setJoined(false);setOverlay(null)}}>Done</button></div>:<form className="join-form" onSubmit={e=>{e.preventDefault();setJoined(true)}}><p>Hear when future Aeroflow movement formats take shape.</p><label>Email<input type="email" required placeholder="you@example.com"/></label><fieldset><legend>I’m interested in (optional)</legend>{["Community runs","Racket sessions","Mobility","City walks","Pop-ups"].map(x=><label key={x}><input type="checkbox"/> {x}</label>)}</fieldset><small>Concept form only. Your details are not transmitted or stored.</small><button className="btn dark" type="submit">Note my interest</button></form>}</Modal>}
+ {overlay?.type==="bag"&&<Modal title={`Your bag (${count})`} onClose={()=>setOverlay(null)}>{bag.length===0?<div className="empty-bag"><p>Your bag is ready for wherever the day goes.</p><button className="btn dark" onClick={()=>{setOverlay(null);navigate("/#products")}}>Explore concept pieces</button></div>:<><div className="bag-list">{bag.map((x,i)=><div className="bag-item" key={x.product.id+x.size}><img src={x.product.image} alt=""/><div><b>{x.product.name}</b><span>{x.product.color} / {x.size}</span><small>{x.product.price}</small><div className="qty"><button aria-label="Decrease" onClick={()=>setBag(b=>b.map((v,n)=>n===i?{...v,quantity:Math.max(1,v.quantity-1)}:v))}><Minus/></button><span>{x.quantity}</span><button aria-label="Increase" onClick={()=>setBag(b=>b.map((v,n)=>n===i?{...v,quantity:v.quantity+1}:v))}><Plus/></button><button aria-label="Remove" onClick={()=>setBag(b=>b.filter((_,n)=>n!==i))}><Trash2/></button></div></div></div>)}</div><div className="bag-total"><span>Subtotal</span><b>To be confirmed</b></div><button className="checkout" disabled>Checkout unavailable in concept</button></>}</Modal>}
+ </>;
+}

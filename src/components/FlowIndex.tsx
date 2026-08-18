@@ -1,0 +1,2 @@
+import type { Product } from "../data/catalog";
+export function FlowIndex({product,compact=false}:{product:Product;compact?:boolean}){return <div className={`flow-index ${compact?"compact":""}`}><div className="flow-title"><span>Designed-use guide</span><small>Not a scientific performance rating</small></div>{Object.entries(product.flow).map(([label,n])=><div className="flow-row" key={label}><span>{label}</span><span aria-label={`${n} out of 5`}>{[1,2,3,4,5].map(i=><i className={i<=n?"on":""} key={i}/>)}</span></div>)}</div>}

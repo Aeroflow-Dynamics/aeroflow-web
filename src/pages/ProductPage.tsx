@@ -1,0 +1,12 @@
+import { useState } from "react";
+import { ArrowLeft, ShoppingBag } from "lucide-react";
+import { products } from "../data/catalog";
+import { FlowIndex } from "../components/FlowIndex";
+import { navigate } from "../lib/router";
+import type { BagItem } from "../lib/commerce";
+const product=products[0];
+export function ProductPage({add}:{add:(x:BagItem)=>void}){
+ const [size,setSize]=useState(""); const [color,setColor]=useState("Cloud"); const [error,setError]=useState(false);
+ const submit=()=>{if(!size){setError(true);return}add({product,size,quantity:1});setError(false)};
+ return <main className="product-page" id="main"><button className="back-link" onClick={()=>navigate("/#products")}><ArrowLeft/> Back to collection</button><div className="pdp"><div className="gallery"><img src={product.image} alt={product.imageAlt}/><img src="https://images.unsplash.com/photo-1526401485004-2aa7a69fe645?auto=format&fit=crop&w=1200&q=85" alt="Concept detail of active apparel in movement"/></div><div className="pdp-info"><p className="eyebrow azure">CONCEPT PRODUCT / 01</p><h1>{product.name}</h1><p className="subtitle">{product.subtitle}</p><p className="placeholder-price">{product.price}</p><div className="selector"><label>Color <b>{color}</b></label><div>{["Cloud","Sky","Soft black"].map(x=><button aria-label={x} className={color===x?"selected":""} onClick={()=>setColor(x)} key={x}>{x}</button>)}</div></div><div className="selector"><label>Size <b>{size||"Select"}</b></label><div>{["XS","S","M","L","XL"].map(x=><button className={size===x?"selected":""} onClick={()=>{setSize(x);setError(false)}} key={x}>{x}</button>)}</div>{error&&<p className="error" role="alert">Select a size to add this concept product.</p>}</div><button className="add-btn" onClick={submit}>Add to bag <ShoppingBag/></button><p className="concept-note">Concept item only. Checkout is not available. Product details, availability and price await confirmation.</p><div className="designed"><span>Designed for</span><p>{product.uses.join(" · ")}</p></div><FlowIndex product={product}/>{["Fit","Construction","Material","Care"].map(x=><details key={x}><summary>{x}<span>+</span></summary><p>Final {x.toLowerCase()} information will be added when confirmed product specifications are available.</p></details>)}</div></div><div className="mobile-buy"><div><b>{product.name}</b><span>{size||"Select a size"}</span></div><button onClick={submit}>Add to bag</button></div></main>
+}
